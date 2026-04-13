@@ -1,0 +1,31 @@
+# CARLA Simulator
+# Assumes CARLA 0.9.13+ is installed at C:\CARLA
+
+# Deep Learning and RL
+# PyTorch with CUDA 12.1 (for NVIDIA RTX 4090)
+# Install with: pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+torch>=2.0.0
+torchvision>=0.15.0
+numpy>=1.24.0
+gymnasium>=0.28.0
+stable-baselines3>=2.0.0
+sb3-contrib>=2.0.0
+
+# CARLA Python API
+# carla  # Install from C:\CARLA\PythonAPI\carla\dist\carla-*.whl
+
+# Route Planning and Math
+scipy>=1.10.0
+networkx>=3.0
+shapely>=2.0.0
+
+# Visualization and Logging
+matplotlib>=3.7.0
+opencv-python>=4.8.0
+tensorboard>=2.13.0
+wandb>=0.15.0  # Optional
+
+# Utilities
+pyyaml>=6.0
+tqdm>=4.65.0
+pandas>=2.0.0

@@ -1,0 +1,162 @@
+# CARLA Configuration
+carla:
+  host: 'localhost'
+  port: 2000
+  timeout: 10.0
+  town: 'Town10HD_Opt'
+  weather: 'SoftRainSunset'
+  delta_seconds: 0.04
+  spectator_follow: false
+
+# Vehicle Configuration
+vehicle:
+  blueprint: 'vehicle.tesla.model3'
+  mass: 1800.0
+  drag_coefficient: 0.24
+  frontal_area: 2.4
+  rolling_resistance: 0.01
+  air_density: 1.225
+
+# Sensor Configuration
+sensors:
+  camera:
+    width: 640
+    height: 640
+    fov: 90
+    x: 2.0
+    z: 1.5
+
+# YOLO Configuration
+yolo:
+  model: 'yolov8n.pt'
+  conf_threshold: 0.4
+  max_detections: 5
+  device: 'cuda'
+  imgsz: 320
+
+# Observation
+observation:
+  obs_dim: 31       # 25 YOLO + 6 scalar
+  normalize: true
+
+# State
+state:
+  use_velocity: true
+  use_route_info: true
+  use_curvature: true
+  normalize: true
+
+# Action space
+action:
+  type: 'continuous'
+  steering_limit: 0.30
+  throttle_range: [0.0, 1.0]
+  brake_range: [0.0, 1.0]
+
+# ---------------------------------------------------------------------------
+# TRAFFIC
+# Phase 1: n_vehicles: 0  — YOLO outputs zeros, learn from scalar state only
+# Phase 2: n_vehicles: 15 — resume from phase 1 checkpoint
+#   python train.py --resume models/run_phase1_XYZ/final_model.zip
+# ---------------------------------------------------------------------------
+traffic:
+  n_vehicles: 0
+  n_pedestrians: 0
+
+# ---------------------------------------------------------------------------
+# CURRICULUM
+# ---------------------------------------------------------------------------
+curriculum:
+  auto_generate: false
+  steps_per_stage: 5000000   # single stage for phase 1
+
+  stages:
+    - spawn_idx: 19
+      dest_idx: 37
+      note: "Town10HD 384m route — phase 1"
+
+# ---------------------------------------------------------------------------
+# REWARD
+#
+# Key principle: per-step rewards should be O(0.1-1.0).
+# Terminal rewards should be O(10-500).
+# Never let any single term dominate by orders of magnitude.
+#
+# With 2000 steps/episode:
+#   still_penalty=-1.0  →  worst case -2000  (manageable)
+#   progress=10/m, route=384m → max +3840    (achievable goal)
+#   goal_reached=+500          (meaningful but not destabilizing)
+#   collision=-200             (clear negative signal)
+# ---------------------------------------------------------------------------
+reward:
+  alpha_progress: 15.0        # per metre forward progress
+  beta_speed: 0.0001             # small speed bonus scaled by lane quality
+  lambda_energy: 0.00001         # zero in phase 1; increase in phase 2
+  lambda_lateral: 5.0         # lateral deviation penalty (d²)
+  lambda_heading: 6.0         # heading error penalty (theta_err²) — now meaningful
+  lambda_brake: 0.0          # zero in phase 1
+  lambda_jerk: 0.0            # zero in phase 1
+  lambda_simultaneous: 0.5    # throttle+brake simultaneously
+  lambda_speed_cap: 0.1       # quadratic penalty above target_speed
+  still_penalty: -5.0         # per step when not moving — was -25 (dominated everything)
+  still_threshold_ds: 0.05    # ds below this triggers still penalty
+  collision_penalty: -200.0
+  lambda_lane_violation: 5.0  # penalty per metre beyond max_lateral
+  timeout_penalty: -150.0
+  goal_reached_reward: 500.0  
+  goal_threshold: 5.0         # metres — route considered complete
+
+# Safety limits
+safety:
+  max_speed: 30.0
+  target_speed: 14.0          # m/s (~50 km/h)
+  max_lateral_deviation: 4.0  # metres — triggers lane_violation termination
+  max_lateral_accel: 5.0
+  min_speed: 0.0
+
+# Episode config
+episode:
+  max_steps: 3000
+  timeout_seconds: 100.0
+  early_termination: true
+
+# PPO hyperparameters
+ppo:
+  policy: 'MlpPolicy'
+  learning_rate: 0.000003
+  n_steps: 512
+  batch_size: 64
+  n_epochs: 10
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_range: 0.2
+  clip_range_vf: null
+  ent_coef: 0.01
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  use_sde: false
+  sde_sample_freq: -1
+
+# Training
+training:
+  total_timesteps: 5000000
+  eval_freq: 20000
+  eval_episodes: 5
+  save_freq: 50000
+  log_interval: 10
+  n_envs: 1
+  seed: 42
+
+# Paths
+paths:
+  models_dir: 'models'
+  logs_dir: 'logs'
+  tensorboard_dir: 'runs'
+  checkpoints_dir: 'checkpoints'
+
+# Logging
+logging:
+  use_tensorboard: true
+  use_wandb: false
+  project_name: 'carla_ppo_yolo'
+  verbose: 1

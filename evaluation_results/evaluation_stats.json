@@ -1,0 +1,14 @@
+{
+  "num_episodes": 3,
+  "mean_return": -633.4052614931292,
+  "std_return": 7833.541067537176,
+  "mean_length": 2053.3333333333335,
+  "mean_distance": 0.0,
+  "mean_energy": 0.0,
+  "mean_energy_per_km": 0.0,
+  "mean_speed_kmh": 26.561032488630737,
+  "max_speed_kmh": 66.08709504816514,
+  "success_rate": 0.6666666666666666,
+  "collision_rate": 0.0,
+  "lane_violation_rate": 0.0
+}
